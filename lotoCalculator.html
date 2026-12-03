@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Configuración Mobile-First y etiquetas listas para PWA / App Móvil -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FAF6F0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Atelier Velas">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+
+    <title>Atelier Velas • Calculadora de Materiales</title>
+
+    <!-- Google Fonts: Fraunces (Títulos artesanales/elegantes) y DM Sans (Lectura limpia y redondeada) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Configuración de paleta de colores Aesthetic personalizada en Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        beige: {
+                            50: '#FAF6F0',   // Fondo principal crema suave
+                            100: '#F3ECE1',  // Tarjetas base beige cálido
+                            200: '#E6DBCB',  // Bordes suaves y divisores
+                            300: '#D8C7B0'
+                        },
+                        pastelBlue: {
+                            100: '#E3EFF9',
+                            200: '#CFE2F3',  // Secundario Azul Pastel
+                            300: '#B8D4E8'   // Azul Pastel acentuado
+                        },
+                        pastelPink: {
+                            100: '#FCE9ED',
+                            200: '#F7D6DC',  // Secundario Rosa Pastel
+                            300: '#F2C4CE'   // Rosa Pastel acentuado
+                        },
+                        coffee: {
+                            600: '#7D5A44',  // Subtítulos y bordes cálidos
+                            800: '#4E3629',  // Texto principal café cálido
+                            900: '#38251B'
+                        },
+                        terracotta: {
+                            400: '#F09D63',  // Naranja cálido suave
+                            500: '#E88D55',  // Acento principal (botones, sliders)
+                            600: '#D4773E'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Fraunces', 'Georgia', 'serif'],
+                        sans: ['DM Sans', 'system-ui', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'cozy': '0 12px 32px -8px rgba(78, 54, 41, 0.08)',
+                        'card': '0 4px 14px -2px rgba(78, 54, 41, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Estilos personalizados para controles nativos (Sliders, Scrollbar y animaciones suaves) -->
+    <style>
+        body {
+            background-color: #EFE7DC;
+            color: #4E3629;
+            font-family: 'DM Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Estilo personalizado para el Slider (Input Range) en Naranja Cálido / Café */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #E6DBCB;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #E88D55;
+            border: 3px solid #FAF6F0;
+            box-shadow: 0 2px 6px rgba(78, 54, 41, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover,
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.12);
+            background: #D4773E;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #E88D55;
+            border: 3px solid #FAF6F0;
+            box-shadow: 0 2px 6px rgba(78, 54, 41, 0.25);
+            cursor: pointer;
+        }
+
+        /* Quitar flechas por defecto en inputs numéricos para mantener estética limpia */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Animación sutil para la llamita del icono */
+        @keyframes gentleFlicker {
+            0%, 100% { transform: scaleY(1) rotate(0deg); opacity: 0.95; }
+            50% { transform: scaleY(1.07) rotate(2deg); opacity: 1; }
+        }
+        .flame-anim {
+            transform-origin: bottom center;
+            animation: gentleFlicker 2.8s infinite ease-in-out;
+        }
+
+        /* Transición suave al actualizar valores */
+        .value-pop {
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 md:py-10 px-0 sm:px-4">
+
+    <!-- CONTENEDOR PRINCIPAL ESTILO APP MÓVIL -->
+    <main class="w-full max-w-md bg-beige-50 sm:rounded-[2.25rem] shadow-cozy sm:border sm:border-beige-200 overflow-hidden min-h-screen sm:min-h-0 pb-8 relative">
+
+        <!-- Decoración superior pastel sutil -->
+        <div class="h-2 w-full bg-gradient-to-r from-pastelBlue-300 via-pastelPink-300 to-terracotta-400"></div>
+
+        <!-- ENCABEZADO DE LA APP -->
+        <header class="px-6 pt-6 pb-4 flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <!-- Icono artesanal SVG de Vela -->
+                <div class="w-12 h-12 rounded-2xl bg-pastelPink-200 border border-pastelPink-300 flex items-center justify-center shadow-sm">
+                    <svg class="w-7 h-7 text-coffee-800" viewBox="0 0 24 24" fill="none">
+                        <!-- Llama naranja -->
+                        <path class="flame-anim" d="M12 2.5C12 2.5 9.2 5.7 9.2 7.6C9.2 9.15 10.45 10.4 12 10.4C13.55 10.4 14.8 9.15 14.8 7.6C14.8 5.7 12 2.5 12 2.5Z" fill="#E88D55"/>
+                        <!-- Pabilo -->
+                        <path d="M12 10.4V12" stroke="#4E3629" stroke-width="1.6" stroke-linecap="round"/>
+                        <!-- Frasco de vela -->
+                        <rect x="6.5" y="12" width="11" height="9.5" rx="2.5" fill="#FAF6F0" stroke="#4E3629" stroke-width="1.6"/>
+                        <!-- Nivel de cera interior -->
+                        <path d="M7.3 15.2C9 14.6 11 15.8 12.5 15.2C14 14.6 15.5 15.4 16.7 15V19.2C16.7 20.1 16 20.7 15.1 20.7H8.9C8 20.7 7.3 20.1 7.3 19.2V15.2Z" fill="#F3ECE1"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-widest text-coffee-600 block">Calculadora Artesanal</span>
+                    <h1 class="font-serif text-2xl font-semibold text-coffee-800 leading-tight">Atelier de Velas</h1>
+                </div>
+            </div>
+
+            <!-- Botón Reiniciar rápido con icono -->
+            <button id="btnResetTop" type="button" title="Restaurar valores iniciales"
+                class="p-2.5 rounded-2xl bg-beige-100 hover:bg-beige-200 active:scale-95 text-coffee-600 hover:text-coffee-800 border border-beige-200 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- SECCIÓN 1: PARÁMETROS / ENTRADAS DEL LOTE -->
+        <section class="px-5 space-y-4" aria-label="Configuración de la vela">
+            <div class="bg-beige-100 rounded-3xl p-5 border border-beige-200 shadow-card space-y-5">
+                
+                <!-- Fila 1: Volumen del Recipiente (ml) y Cantidad de Velas -->
+                <div class="grid grid-cols-1 gap-4">
+                    
+                    <!-- 1. Volumen del recipiente (ml) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="inputVolume" class="text-sm font-semibold text-coffee-800 flex items-center gap-1.5">
+                                <!-- Icono Frasco -->
+                                <svg class="w-4 h-4 text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 3h8m-7 0v3.5L6.5 10v8a3 3 0 003 3h5a3 3 0 003-3v-8L15 6.5V3"/>
+                                </svg>
+                                Volumen del recipiente
+                            </label>
+                            <span class="text-xs font-medium text-coffee-600 bg-beige-50 px-2.5 py-0.5 rounded-full border border-beige-200">Capacidad en ml</span>
+                        </div>
+                        
+                        <div class="relative flex items-center">
+                            <input id="inputVolume" type="number" min="10" max="5000" step="5" value="250" inputmode="decimal"
+                                class="w-full bg-beige-50 text-coffee-800 font-serif text-xl font-semibold pl-4 pr-14 py-3 rounded-2xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none transition-colors"
+                                placeholder="250">
+                            <span class="absolute right-4 text-sm font-bold text-coffee-600 select-none">ml</span>
+                        </div>
+
+                        <!-- Atajos rápidos de envases comunes -->
+                        <div class="flex items-center gap-1.5 mt-2.5 flex-wrap">
+                            <span class="text-[11px] text-coffee-600 mr-1">Envases típicos:</span>
+                            <button type="button" data-preset-ml="120" class="preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-beige-50 hover:bg-pastelBlue-200 text-coffee-800 border border-beige-200 transition">120 ml</button>
+                            <button type="button" data-preset-ml="200" class="preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-beige-50 hover:bg-pastelBlue-200 text-coffee-800 border border-beige-200 transition">200 ml</button>
+                            <button type="button" data-preset-ml="250" class="preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-pastelPink-200 font-semibold text-coffee-800 border border-pastelPink-300 transition">250 ml</button>
+                            <button type="button" data-preset-ml="350" class="preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-beige-50 hover:bg-pastelBlue-200 text-coffee-800 border border-beige-200 transition">350 ml</button>
+                        </div>
+                    </div>
+
+                    <hr class="border-beige-200">
+
+                    <!-- 2. Cantidad de velas a fabricar (con botones - y +) -->
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <label for="inputQty" class="text-sm font-semibold text-coffee-800 block">Cantidad de velas</label>
+                            <span class="text-xs text-coffee-600">Unidades del lote actual</span>
+                        </div>
+
+                        <div class="flex items-center bg-beige-50 rounded-2xl p-1.5 border-2 border-beige-200">
+                            <button id="btnQtyMinus" type="button" aria-label="Disminuir cantidad"
+                                class="w-10 h-10 rounded-xl bg-beige-100 hover:bg-pastelPink-200 active:scale-95 text-coffee-800 font-bold text-lg flex items-center justify-center transition">
+                                −
+                            </button>
+                            <input id="inputQty" type="number" min="1" max="500" value="4" inputmode="numeric"
+                                class="w-14 text-center bg-transparent font-serif text-xl font-semibold text-coffee-800 focus:outline-none">
+                            <button id="btnQtyPlus" type="button" aria-label="Aumentar cantidad"
+                                class="w-10 h-10 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 active:scale-95 text-beige-50 font-bold text-lg flex items-center justify-center shadow-sm transition">
+                                +
+                            </button>
+                        </div>
+                    </div>
+
+                    <hr class="border-beige-200">
+
+                    <!-- 3. Tipo de vela: Molde o Vaso (define el % de fragancia sugerido) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2.5">
+                            <span class="text-sm font-semibold text-coffee-800 flex items-center gap-1.5">
+                                <!-- Icono Molde/Vaso -->
+                                <svg class="w-4 h-4 text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/>
+                                </svg>
+                                Tipo de vela
+                            </span>
+                            <span id="badgeFragranciaSugerida" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-pastelBlue-200 text-coffee-800">Sugerido 8% (Vaso)</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 bg-beige-50 p-1.5 rounded-2xl border border-beige-200" role="radiogroup" aria-label="Tipo de vela">
+                            <button type="button" data-tipo="molde"
+                                class="tipo-pill py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-coffee-600 hover:text-coffee-800">
+                                Vela de Molde
+                                <span class="text-[10px] font-normal opacity-80">7% fragancia</span>
+                            </button>
+                            <button type="button" data-tipo="vaso"
+                                class="tipo-pill py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-pastelPink-200 text-coffee-800 shadow-sm border border-pastelPink-300">
+                                Vela de Vaso
+                                <span class="text-[10px] font-normal opacity-80">8% fragancia</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <hr class="border-beige-200">
+
+                    <!-- 4. Porcentaje de Esencia / Fragancia (%) - Slider + Input -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="sliderFragrance" class="text-sm font-semibold text-coffee-800 flex items-center gap-1.5">
+                                <!-- Icono Gota aromática -->
+                                <svg class="w-4 h-4 text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
+                                </svg>
+                                Carga de fragancia
+                            </label>
+                            <div class="flex items-center bg-beige-50 border border-beige-200 rounded-xl px-2.5 py-1">
+                                <input id="inputFragrance" type="number" min="0" max="15" step="0.5" value="8" inputmode="decimal"
+                                    class="w-10 text-right font-serif font-semibold text-coffee-800 bg-transparent focus:outline-none text-sm">
+                                <span class="text-xs font-bold text-terracotta-600 ml-0.5">%</span>
+                            </div>
+                        </div>
+                        <input id="sliderFragrance" type="range" min="0" max="15" step="0.5" value="8" class="mt-1">
+                        <div class="flex justify-between text-[11px] text-coffee-600 mt-1">
+                            <span>Molde: 7%</span>
+                            <span>Vaso: 8%</span>
+                            <span>15% máx</span>
+                        </div>
+                    </div>
+
+                    <hr class="border-beige-200">
+
+                    <!-- 4. Intensidad de Colorante (Selector tipo píldoras) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2.5">
+                            <span class="text-sm font-semibold text-coffee-800 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="13.5" cy="6.5" r="2.5"/>
+                                    <circle cx="17.5" cy="10.5" r="2.5"/>
+                                    <circle cx="8.5" cy="7.5" r="2.5"/>
+                                    <circle cx="6.5" cy="12.5" r="2.5"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/>
+                                </svg>
+                                Tono de colorante
+                            </span>
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-pastelBlue-200 text-coffee-800">Dummy</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 bg-beige-50 p-1.5 rounded-2xl border border-beige-200" role="radiogroup" aria-label="Intensidad de colorante">
+                            <button type="button" data-dye="suave"
+                                class="dye-pill py-2 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-pastelPink-200 text-coffee-800 shadow-sm border border-pastelPink-300">
+                                <span class="w-2.5 h-2.5 rounded-full bg-pastelPink-300 border border-coffee-600/30"></span>
+                                Suave
+                            </button>
+                            <button type="button" data-dye="medio"
+                                class="dye-pill py-2 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-coffee-600 hover:text-coffee-800">
+                                <span class="w-2.5 h-2.5 rounded-full bg-terracotta-400"></span>
+                                Medio
+                            </button>
+                            <button type="button" data-dye="intenso"
+                                class="dye-pill py-2 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-coffee-600 hover:text-coffee-800">
+                                <span class="w-2.5 h-2.5 rounded-full bg-coffee-800"></span>
+                                Intenso
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- INTERRUPTOR DE VISTA: TOTAL DEL LOTE VS POR 1 VELA -->
+        <section class="px-5 mt-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-serif text-lg font-semibold text-coffee-800">Materiales necesarios</h2>
+                
+                <!-- Toggle Switch Aesthetic -->
+                <div class="inline-flex bg-beige-100 p-1 rounded-2xl border border-beige-200">
+                    <button id="tabBatch" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-coffee-800 text-beige-50 shadow-sm transition-all">
+                        Total del Lote
+                    </button>
+                    <button id="tabSingle" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold text-coffee-600 hover:text-coffee-800 transition-all">
+                        Por 1 Vela
+                    </button>
+                </div>
+            </div>
+
+            <!-- TARJETA PRINCIPAL DESTACADA: CERA BASE (FÓRMULA REAL) -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-beige-100 via-pastelPink-100 to-pastelBlue-100 p-5 border-2 border-beige-200 shadow-card mb-4">
+                <!-- Círculo decorativo suave -->
+                <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-pastelPink-200/60 pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-coffee-800 bg-beige-50/90 px-3 py-1 rounded-full border border-beige-200">
+                            <span class="w-2 h-2 rounded-full bg-terracotta-500"></span>
+                            Cera Base Requerida
+                        </span>
+                        <span id="badgeViewMode" class="text-xs font-semibold text-coffee-600">Para 4 velas</span>
+                    </div>
+
+                    <div class="flex items-baseline gap-2.5 mt-2">
+                        <span id="resWaxGrams" class="font-serif text-4xl font-bold text-coffee-800 value-pop">900 g</span>
+                        <span id="resWaxKg" class="text-sm font-semibold text-terracotta-600 hidden">(0.90 kg)</span>
+                    </div>
+
+                    <!-- Explicación explícita de la fórmula real aplicada -->
+                    <div class="mt-3 pt-3 border-t border-coffee-600/15 flex flex-wrap items-center justify-between gap-2 text-xs text-coffee-600">
+                        <span class="font-medium">
+                            Fórmula aplicada: <strong class="text-coffee-800">Volumen × 0.9</strong>
+                        </span>
+                        <span id="resWaxFormulaDetail" class="bg-beige-50/80 px-2.5 py-1 rounded-lg font-mono text-[11px] text-coffee-800 border border-beige-200">
+                            250 ml × 0.9 = 225 g/vela
+                        </span>
+                    </div>
+
+                    <!-- Desglose de mezcla de cera: 70% Soya APF / 30% Cera de coco -->
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-coffee-600">
+                        <span class="bg-beige-50/80 px-2.5 py-1 rounded-lg border border-beige-200">
+                            Soya APF (70%): <strong id="resMezclaSoya" class="text-coffee-800">0 g</strong>
+                        </span>
+                        <span class="bg-beige-50/80 px-2.5 py-1 rounded-lg border border-beige-200">
+                            Cera de coco (30%): <strong id="resMezclaCoco" class="text-coffee-800">0 g</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CUADRÍCULA DE TARJETAS SECUNDARIAS (AZUL PASTEL, ROSA PASTEL, BEIGE + NARANJA/CAFÉ) -->
+            <div class="grid grid-cols-2 gap-3.5">
+                
+                <!-- Tarjeta 1: Fragancia / Esencia (Rosa Pastel) -->
+                <div class="rounded-3xl bg-pastelPink-200/85 p-4 border border-pastelPink-300 shadow-card flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-beige-50 flex items-center justify-center text-terracotta-500 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-beige-50/80 text-coffee-600 border border-pastelPink-300">
+                                Molde 7% • Vaso 8%
+                            </span>
+                        </div>
+                        <h3 class="text-xs font-semibold text-coffee-600">Esencia / Fragancia</h3>
+                        <p id="resFragrance" class="font-serif text-2xl font-bold text-coffee-800 mt-0.5 value-pop">72.0 g</p>
+                    </div>
+                    <p id="resFragranceSub" class="text-[11px] text-coffee-600 mt-2 pt-2 border-t border-coffee-800/10">
+                        Al 8% sobre peso de cera
+                    </p>
+                </div>
+
+                <!-- Tarjeta 2: Colorante (Azul Pastel) -->
+                <div class="rounded-3xl bg-pastelBlue-200/85 p-4 border border-pastelBlue-300 shadow-card flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-beige-50 flex items-center justify-center text-coffee-800 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-beige-50/80 text-coffee-600 border border-pastelBlue-300">
+                                Fórmula dummy
+                            </span>
+                        </div>
+                        <h3 class="text-xs font-semibold text-coffee-600">Colorante</h3>
+                        <p id="resDye" class="font-serif text-2xl font-bold text-coffee-800 mt-0.5 value-pop">18 gotas</p>
+                    </div>
+                    <p id="resDyeSub" class="text-[11px] text-coffee-600 mt-2 pt-2 border-t border-coffee-800/10">
+                        Ó ~1.8 g sólido (Suave)
+                    </p>
+                </div>
+
+                <!-- Tarjeta 3: Aditivo / Estearina (Azul Pastel suave / Crema) -->
+                <div class="rounded-3xl bg-pastelBlue-100 p-4 border border-pastelBlue-200 shadow-card flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-beige-50 flex items-center justify-center text-terracotta-500 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-beige-50 text-coffee-600 border border-pastelBlue-200">
+                                Fórmula dummy
+                            </span>
+                        </div>
+                        <h3 class="text-xs font-semibold text-coffee-600">Aditivo / Estearina</h3>
+                        <p id="resAdditive" class="font-serif text-2xl font-bold text-coffee-800 mt-0.5 value-pop">27.0 g</p>
+                    </div>
+                    <p id="resAdditiveSub" class="text-[11px] text-coffee-600 mt-2 pt-2 border-t border-coffee-800/10">
+                        Fijador sugerido (3%)
+                    </p>
+                </div>
+
+                <!-- Tarjeta 4: Pabilos y Envases (Rosa Pastel suave / Beige) -->
+                <div class="rounded-3xl bg-beige-100 p-4 border border-beige-200 shadow-card flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-pastelPink-200 flex items-center justify-center text-coffee-800 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-beige-50 text-coffee-600 border border-beige-200">
+                                Fórmula dummy
+                            </span>
+                        </div>
+                        <h3 class="text-xs font-semibold text-coffee-600">Pabilos y Envases</h3>
+                        <p id="resWicks" class="font-serif text-2xl font-bold text-coffee-800 mt-0.5 value-pop">4 pzas</p>
+                    </div>
+                    <p id="resWicksSub" class="text-[11px] text-coffee-600 mt-2 pt-2 border-t border-coffee-800/10">
+                        Sugerido: Algodón ECO-8
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECCIÓN DE COSTOS Y PRECIO DE VENTA -->
+        <section class="px-5 mt-6" aria-label="Costos y precio de venta">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-serif text-lg font-semibold text-coffee-800">Costos y precio de venta</h2>
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-pastelBlue-200 text-coffee-800">Editable</span>
+            </div>
+
+            <div class="bg-beige-100 rounded-3xl p-5 border border-beige-200 shadow-card space-y-4">
+
+                <!-- Costo de cera: (gramos totales de cera del lote, calculados en "Cera Base Requerida" × $/kg) ÷ 1000 -->
+                <div class="bg-beige-50 rounded-xl border border-beige-200 p-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="costCeraKg" class="text-xs font-semibold text-coffee-600">Cera ($/kg)</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-[10px] font-medium text-coffee-600">
+                            <input id="chkCeraPersonalizada" type="checkbox" class="w-3.5 h-3.5 accent-terracotta-500 rounded">
+                            Usar otro valor
+                        </label>
+                    </div>
+                    <input id="costCeraKg" type="number" min="0" step="1" value="135" inputmode="decimal" disabled
+                        class="w-full bg-beige-100 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
+                    <p class="text-[10px] text-coffee-600 mt-1.5">
+                        Costo cera = (<span id="resCeraGramosLote" class="font-semibold text-coffee-800">0</span> g totales × $/kg) ÷ 1000
+                    </p>
+                </div>
+
+                <!-- Costos unitarios base (siempre aplican) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="costFraganciaG" class="text-xs font-semibold text-coffee-600 block mb-1">Fragancia ($/g)</label>
+                        <input id="costFraganciaG" type="number" min="0" step="0.5" value="2" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="costPabilo" class="text-xs font-semibold text-coffee-600 block mb-1">Pabilo ($/vela)</label>
+                        <input id="costPabilo" type="number" min="0" step="0.5" value="4" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                    </div>
+                    <div id="rowCostEnvase" class="hidden col-span-2 bg-pastelPink-100 border-2 border-terracotta-400 rounded-xl p-2.5">
+                        <label for="costEnvase" class="text-xs font-bold text-terracotta-600 flex items-center gap-1.5 mb-1">
+                            <span class="w-2 h-2 rounded-full bg-terracotta-500"></span>
+                            Envase ($/vela) · Solo Vaso
+                        </label>
+                        <input id="costEnvase" type="number" min="0" step="0.5" value="5" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-terracotta-400 focus:border-terracotta-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="costGas" class="text-xs font-semibold text-coffee-600 block mb-1">Gas ($/vela)</label>
+                        <input id="costGas" type="number" min="0" step="0.5" value="5" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="costTransporte" class="text-xs font-semibold text-coffee-600 block mb-1">Transporte ($/vela)</label>
+                        <input id="costTransporte" type="number" min="0" step="0.5" value="8" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="costGanancia" class="text-xs font-semibold text-coffee-600 block mb-1">Ganancia (%)</label>
+                        <input id="costGanancia" type="number" min="0" step="1" value="35" inputmode="decimal"
+                            class="w-full bg-beige-50 text-coffee-800 font-semibold text-sm px-3 py-2 rounded-xl border-2 border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <hr class="border-beige-200">
+
+                <!-- Costos opcionales: se pueden quitar con el check cuando la vela no los lleva -->
+                <div>
+                    <span class="text-xs font-semibold text-coffee-600 block mb-2">Extras opcionales (desmarca si la vela no los lleva)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-beige-50 rounded-xl border border-beige-200 p-2.5">
+                            <label class="flex items-center gap-1.5 mb-1.5 cursor-pointer">
+                                <input id="chkColor" type="checkbox" checked class="w-3.5 h-3.5 accent-terracotta-500 rounded">
+                                <span class="text-[11px] font-semibold text-coffee-800">Colorante</span>
+                            </label>
+                            <input id="costColor" type="number" value="0" disabled readonly
+                                class="w-full bg-beige-100 text-coffee-800 font-semibold text-xs px-2 py-1.5 rounded-lg border border-beige-200 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
+                            <span class="text-[9px] text-coffee-600 block mt-1 leading-tight">$1 x cada 3 gotas</span>
+                        </div>
+                        <div class="bg-beige-50 rounded-xl border border-beige-200 p-2.5">
+                            <label class="flex items-center gap-1.5 mb-1.5 cursor-pointer">
+                                <input id="chkCaja" type="checkbox" checked class="w-3.5 h-3.5 accent-terracotta-500 rounded">
+                                <span class="text-[11px] font-semibold text-coffee-800">Caja</span>
+                            </label>
+                            <input id="costCaja" type="number" min="0" step="0.5" value="3" inputmode="decimal"
+                                class="w-full bg-beige-100 text-coffee-800 font-semibold text-xs px-2 py-1.5 rounded-lg border border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                        </div>
+                        <div class="bg-beige-50 rounded-xl border border-beige-200 p-2.5">
+                            <label class="flex items-center gap-1.5 mb-1.5 cursor-pointer">
+                                <input id="chkMono" type="checkbox" checked class="w-3.5 h-3.5 accent-terracotta-500 rounded">
+                                <span class="text-[11px] font-semibold text-coffee-800">Moño</span>
+                            </label>
+                            <input id="costMono" type="number" min="0" step="0.5" value="1" inputmode="decimal"
+                                class="w-full bg-beige-100 text-coffee-800 font-semibold text-xs px-2 py-1.5 rounded-lg border border-beige-200 focus:border-terracotta-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-beige-200">
+
+                <!-- Desglose de costo por vela: detalle de cada material antes de la suma total -->
+                <div class="space-y-1.5">
+                    <span class="text-xs font-semibold text-coffee-600 block mb-1">Desglose del costo por vela</span>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Cera (<span id="resItemCeraGramos">0</span> g × $/kg)</span>
+                        <span id="resItemCera" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Fragancia (<span id="resItemFraganciaGramos">0</span> g × $/g)</span>
+                        <span id="resItemFragancia" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Pabilo</span>
+                        <span id="resItemPabilo" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div id="rowItemEnvase" class="flex justify-between items-center text-xs hidden bg-pastelPink-100 border border-terracotta-400 rounded-lg px-2 py-1.5">
+                        <span class="text-terracotta-600 font-semibold">Envase (vaso)</span>
+                        <span id="resItemEnvase" class="font-semibold text-terracotta-600">$0.00</span>
+                    </div>
+                    <div id="rowItemColor" class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Colorante</span>
+                        <span id="resItemColor" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div id="rowItemCaja" class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Caja</span>
+                        <span id="resItemCaja" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div id="rowItemMono" class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Moño</span>
+                        <span id="resItemMono" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-coffee-600">Gas</span>
+                        <span id="resItemGas" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span id="labelItemTransporte" class="text-coffee-600">Transporte</span>
+                        <span id="resItemTransporte" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                </div>
+
+                <hr class="border-beige-200">
+
+                <!-- Resultados de costo y precio de venta sugerido -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-coffee-600">Costo por vela (suma)</span>
+                        <span id="resCostoUnidad" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-coffee-600">Ganancia por vela</span>
+                        <span id="resGananciaUnidad" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-beige-200">
+                        <span id="labelPrecioUnidad" class="font-serif font-semibold text-coffee-800">Precio de venta sugerido</span>
+                        <span id="resPrecioUnidad" class="font-serif text-xl font-bold text-terracotta-600">$0.00</span>
+                    </div>
+
+                    <div class="flex justify-between items-center text-xs text-coffee-600 pt-2 border-t border-dashed border-beige-300">
+                        <span>Costo total del lote</span>
+                        <span id="resCostoLote" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                    <p id="noteTransporteMayoreo" class="text-[10px] text-terracotta-600 font-medium -mt-1 hidden"></p>
+                    <div class="flex justify-between items-center">
+                        <span id="labelPrecioLote" class="text-xs text-coffee-600">Precio de venta total del lote</span>
+                        <span id="resPrecioLote" class="font-semibold text-coffee-800">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTONES DE ACCIÓN: GUARDAR LOTE EN HISTORIAL Y REINICIAR -->
+        <section class="px-5 mt-6 flex gap-3">
+            <button id="btnSaveBatch" type="button"
+                class="flex-1 py-3.5 px-5 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-beige-50 font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                </svg>
+                Guardar lote en historial
+            </button>
+
+            <button id="btnResetBottom" type="button"
+                class="py-3.5 px-4 rounded-2xl bg-beige-100 hover:bg-beige-200 active:scale-[0.99] text-coffee-800 font-semibold text-sm border border-beige-200 transition-all">
+                Reiniciar
+            </button>
+        </section>
+
+        <!-- HISTORIAL RÁPIDO DE LOTES GUARDADOS (En memoria local del celular) -->
+        <section class="px-5 mt-7">
+            <div class="flex items-center justify-between mb-2.5">
+                <h3 class="font-serif text-base font-semibold text-coffee-800 flex items-center gap-2">
+                    Recetas guardadas
+                    <span id="historyCount" class="text-xs font-sans font-bold px-2 py-0.5 rounded-full bg-pastelBlue-200 text-coffee-800">0</span>
+                </h3>
+                <button id="btnClearHistory" type="button" class="text-xs text-coffee-600 hover:text-terracotta-600 underline hidden">
+                    Limpiar lista
+                </button>
+            </div>
+
+            <div id="historyContainer" class="space-y-2.5">
+                <!-- Estado vacío inicial -->
+                <div id="emptyHistoryMsg" class="text-center py-5 px-4 rounded-2xl bg-beige-100/60 border border-dashed border-beige-300 text-xs text-coffee-600">
+                    Tus cálculos favoritos aparecerán aquí para consultarlos rápido mientras trabajas en tu taller.
+                </div>
+            </div>
+        </section>
+
+        <!-- NOTA INFORMATIVA PARA EDITAR FÓRMULAS -->
+        <footer class="px-6 mt-7 text-center">
+            <p class="text-[11px] text-coffee-600 leading-relaxed">
+                Cera calculada con <strong class="text-coffee-800">ml × 0.9</strong>. Puedes personalizar las fórmulas marcadas como <em>dummy</em> abriendo este archivo y editando la <strong>Zona de Fórmulas</strong>.
+            </p>
+        </footer>
+
+        <!-- TOAST DE NOTIFICACIÓN (Sin usar alert nativo) -->
+        <div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-coffee-800 text-beige-50 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-pastelPink-300"></span>
+            <span id="toastText">Lote guardado en tu historial</span>
+        </div>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN Y FÓRMULAS EDITABLES                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // =========================================================================
+        // === ZONA DE FÓRMULAS (CAMBIA LOS DATOS DUMMY AQUÍ) ===
+        // =========================================================================
+        // Aquí están concentradas todas las fórmulas matemáticas de tu calculadora.
+        // Solo necesitas cambiar los números o multiplicadores dentro de este bloque
+        // y toda la interfaz se actualizará automáticamente.
+
+        const FORMULAS_VELAS = {
+
+            // 1. DENSIDAD DE LA CERA (FÓRMULA REAL DEFINIDA POR TI)
+            // Gramos de cera = Volumen del envase (ml) * 0.9
+            FACTOR_CERA: 0.9,
+
+            calcularCeraPorVela: function(volumenMl) {
+                return volumenMl * this.FACTOR_CERA;
+            },
+
+            // 1.b MEZCLA DE CERA: 70% Soya APF / 30% Cera de coco (FÓRMULA REAL DEFINIDA POR TI)
+            MEZCLA_CERA: { soya: 0.7, coco: 0.3 },
+
+            calcularMezclaCera: function(gramosCeraTotal) {
+                return {
+                    soya: gramosCeraTotal * this.MEZCLA_CERA.soya,
+                    coco: gramosCeraTotal * this.MEZCLA_CERA.coco
+                };
+            },
+
+            // 1.c FRAGANCIA SUGERIDA SEGÚN TIPO DE VELA (FÓRMULA REAL DEFINIDA POR TI)
+            // Molde: 7% sobre el volumen | Vaso: 8% sobre el volumen
+            PORCENTAJE_FRAGANCIA_POR_TIPO: { molde: 7, vaso: 8 },
+
+            // 2. FRAGANCIA / ESENCIA (DUMMY - EDITABLE)
+            // Actualmente calcula el porcentaje elegido directamente sobre los gramos de cera.
+            // Si tú usas otra fórmula (ej. restar la fragancia del peso total), cámbiala aquí:
+            calcularFraganciaPorVela: function(gramosCera, porcentajeFragancia) {
+                return gramosCera * (porcentajeFragancia / 100);
+            },
+
+            // 3. COLORANTE LÍQUIDO Y SÓLIDO (DUMMY - EDITABLE)
+            // Define cuántas gotas o gramos de colorante usas por cada 100 g de cera
+            // según el botón elegido: 'suave', 'medio' o 'intenso'.
+            TASAS_COLORANTE_POR_100G: {
+                suave:   { gotas: 2, gramosSolido: 0.2, etiqueta: 'Suave' },
+                medio:   { gotas: 5, gramosSolido: 0.5, etiqueta: 'Medio' },
+                intenso: { gotas: 9, gramosSolido: 0.9, etiqueta: 'Intenso' }
+            },
+
+            calcularColorante: function(gramosCeraTotal, nivelIntensidad) {
+                const tasa = this.TASAS_COLORANTE_POR_100G[nivelIntensidad] || this.TASAS_COLORANTE_POR_100G.suave;
+                const factorCienGramos = gramosCeraTotal / 100;
+                return {
+                    gotas: Math.max(1, Math.round(factorCienGramos * tasa.gotas)),
+                    gramosSolido: factorCienGramos * tasa.gramosSolido,
+                    etiqueta: tasa.etiqueta
+                };
+            },
+
+            // 3.b COSTO DEL COLORANTE SEGÚN GOTAS USADAS (FÓRMULA REAL DEFINIDA POR TI)
+            // $1 por cada 3 gotas o fracción: 3 gotas o menos = $1, 6 gotas = $2, 9 gotas = $3, etc.
+            GOTAS_POR_PESO_COLORANTE: 3,
+
+            calcularCostoColorante: function(gotas) {
+                if (gotas <= 0) return 0;
+                return Math.ceil(gotas / this.GOTAS_POR_PESO_COLORANTE) * 1;
+            },
+
+            // 4. ADITIVO / ESTEARINA / FIJADOR (DUMMY - EDITABLE)
+            // Ejemplo dummy: 3% (0.03) sobre el peso de la cera. Si no usas o usas otro %, cámbialo aquí:
+            PORCENTAJE_ADITIVO_DUMMY: 0.03,
+
+            calcularAditivoPorVela: function(gramosCera) {
+                return gramosCera * this.PORCENTAJE_ADITIVO_DUMMY;
+            },
+
+            // 5. CALIBRE DE PABILO SUGERIDO SEGÚN VOLUMEN DEL FRASCO (DUMMY - EDITABLE)
+            // Puedes cambiar los nombres por los calibres reales que compras con tu proveedor.
+            obtenerPabiloSugerido: function(volumenMl) {
+                if (volumenMl <= 100) return 'Algodón ECO-4 / Madera S';
+                if (volumenMl <= 200) return 'Algodón ECO-6 / Madera M';
+                if (volumenMl <= 300) return 'Algodón ECO-8 / Madera L';
+                return 'Doble mecha o ECO-12';
+            },
+
+            // 6. REGLA DE MAYOREO PARA TRANSPORTE (FÓRMULA REAL DEFINIDA POR TI)
+            // Desde 11 velas el transporte ya no se cobra por vela: se cobra una sola vez
+            // por todo el lote, al doble del costo $/vela definido.
+            UMBRAL_MAYOREO: 11,
+            MULTIPLICADOR_TRANSPORTE_MAYOREO: 2,
+
+            calcularTransporte: function(cantidadVelas, costoTransportePorVela) {
+                const esMayoreo = cantidadVelas >= this.UMBRAL_MAYOREO;
+                if (esMayoreo) {
+                    return { porVela: 0, global: costoTransportePorVela * this.MULTIPLICADOR_TRANSPORTE_MAYOREO, esMayoreo: true };
+                }
+                return { porVela: costoTransportePorVela, global: costoTransportePorVela * cantidadVelas, esMayoreo: false };
+            }
+        };
+        // =========================================================================
+        // === FIN DE LA ZONA DE FÓRMULAS ===
+        // =========================================================================
+
+
+        // --- ESTADO INICIAL DE LA APLICACIÓN ---
+        const VALORES_POR_DEFECTO = {
+            volumenMl: 250,
+            cantidadVelas: 4,
+            porcentajeFragancia: 8,
+            intensidadColor: 'suave',
+            modoVista: 'lote', // 'lote' = Total de velas | 'unidad' = Por 1 sola vela
+            tipoVela: 'vaso', // 'molde' (7% fragancia) | 'vaso' (8% fragancia)
+            costos: {
+                ceraKg: 135,
+                fraganciaG: 2,
+                pabilo: 4,
+                envase: 5,
+                caja: 3,
+                mono: 1,
+                gas: 5,
+                transporte: 8,
+                ganancia: 35
+            },
+            incluir: {
+                color: true,
+                caja: true,
+                mono: true,
+                ceraPersonalizada: false
+            }
+        };
+
+        let estado = JSON.parse(JSON.stringify(VALORES_POR_DEFECTO));
+        let historialLotes = [];
+
+        // Clave para persistir el historial en el teléfono (LocalStorage)
+        const STORAGE_KEY = 'atelier_velas_historial_v1';
+
+        // --- REFERENCIAS A ELEMENTOS DEL DOM ---
+        const dom = {
+            inputVolume: document.getElementById('inputVolume'),
+            presetBtns: document.querySelectorAll('.preset-ml-btn'),
+            inputQty: document.getElementById('inputQty'),
+            btnQtyMinus: document.getElementById('btnQtyMinus'),
+            btnQtyPlus: document.getElementById('btnQtyPlus'),
+            sliderFragrance: document.getElementById('sliderFragrance'),
+            inputFragrance: document.getElementById('inputFragrance'),
+            dyePills: document.querySelectorAll('.dye-pill'),
+            tipoPills: document.querySelectorAll('.tipo-pill'),
+            badgeFragranciaSugerida: document.getElementById('badgeFragranciaSugerida'),
+            tabBatch: document.getElementById('tabBatch'),
+            tabSingle: document.getElementById('tabSingle'),
+            badgeViewMode: document.getElementById('badgeViewMode'),
+
+            // Resultados
+            resWaxGrams: document.getElementById('resWaxGrams'),
+            resWaxKg: document.getElementById('resWaxKg'),
+            resWaxFormulaDetail: document.getElementById('resWaxFormulaDetail'),
+            resFragrance: document.getElementById('resFragrance'),
+            resFragranceSub: document.getElementById('resFragranceSub'),
+            resDye: document.getElementById('resDye'),
+            resDyeSub: document.getElementById('resDyeSub'),
+            resAdditive: document.getElementById('resAdditive'),
+            resAdditiveSub: document.getElementById('resAdditiveSub'),
+            resWicks: document.getElementById('resWicks'),
+            resWicksSub: document.getElementById('resWicksSub'),
+            resMezclaSoya: document.getElementById('resMezclaSoya'),
+            resMezclaCoco: document.getElementById('resMezclaCoco'),
+
+            // Costos y precio de venta
+            costCeraKg: document.getElementById('costCeraKg'),
+            chkCeraPersonalizada: document.getElementById('chkCeraPersonalizada'),
+            resCeraGramosLote: document.getElementById('resCeraGramosLote'),
+            costFraganciaG: document.getElementById('costFraganciaG'),
+            costPabilo: document.getElementById('costPabilo'),
+            costEnvase: document.getElementById('costEnvase'),
+            rowCostEnvase: document.getElementById('rowCostEnvase'),
+            costGas: document.getElementById('costGas'),
+            costTransporte: document.getElementById('costTransporte'),
+            costGanancia: document.getElementById('costGanancia'),
+            costColor: document.getElementById('costColor'),
+            costCaja: document.getElementById('costCaja'),
+            costMono: document.getElementById('costMono'),
+            chkColor: document.getElementById('chkColor'),
+            chkCaja: document.getElementById('chkCaja'),
+            chkMono: document.getElementById('chkMono'),
+            resCostoUnidad: document.getElementById('resCostoUnidad'),
+            resGananciaUnidad: document.getElementById('resGananciaUnidad'),
+            resPrecioUnidad: document.getElementById('resPrecioUnidad'),
+            resCostoLote: document.getElementById('resCostoLote'),
+            resPrecioLote: document.getElementById('resPrecioLote'),
+            labelPrecioUnidad: document.getElementById('labelPrecioUnidad'),
+            labelPrecioLote: document.getElementById('labelPrecioLote'),
+            resItemCeraGramos: document.getElementById('resItemCeraGramos'),
+            resItemCera: document.getElementById('resItemCera'),
+            resItemFraganciaGramos: document.getElementById('resItemFraganciaGramos'),
+            resItemFragancia: document.getElementById('resItemFragancia'),
+            resItemPabilo: document.getElementById('resItemPabilo'),
+            rowItemEnvase: document.getElementById('rowItemEnvase'),
+            resItemEnvase: document.getElementById('resItemEnvase'),
+            resItemColor: document.getElementById('resItemColor'),
+            resItemCaja: document.getElementById('resItemCaja'),
+            resItemMono: document.getElementById('resItemMono'),
+            resItemGas: document.getElementById('resItemGas'),
+            resItemTransporte: document.getElementById('resItemTransporte'),
+            labelItemTransporte: document.getElementById('labelItemTransporte'),
+            noteTransporteMayoreo: document.getElementById('noteTransporteMayoreo'),
+            rowItemColor: document.getElementById('rowItemColor'),
+            rowItemCaja: document.getElementById('rowItemCaja'),
+            rowItemMono: document.getElementById('rowItemMono'),
+
+            // Botones e Historial
+            btnSaveBatch: document.getElementById('btnSaveBatch'),
+            btnResetTop: document.getElementById('btnResetTop'),
+            btnResetBottom: document.getElementById('btnResetBottom'),
+            historyContainer: document.getElementById('historyContainer'),
+            emptyHistoryMsg: document.getElementById('emptyHistoryMsg'),
+            historyCount: document.getElementById('historyCount'),
+            btnClearHistory: document.getElementById('btnClearHistory'),
+            toastMsg: document.getElementById('toastMsg'),
+            toastText: document.getElementById('toastText')
+        };
+
+        /**
+         * Formatea un número con decimales limpios (evita .0 innecesarios si es exacto)
+         */
+        function formatearNumero(valor, decimales = 1) {
+            if (Number.isInteger(valor)) return valor.toString();
+            return Number(valor.toFixed(decimales)).toString();
+        }
+
+        /**
+         * Formatea un número como moneda con 2 decimales y signo $
+         */
+        function formatearMoneda(valor) {
+            return `$${(Number(valor) || 0).toFixed(2)}`;
+        }
+
+        /**
+         * Muestra una notificación flotante suave estilo app móvil
+         */
+        let toastTimer = null;
+        function mostrarNotificacion(mensaje) {
+            dom.toastText.textContent = mensaje;
+            dom.toastMsg.classList.remove('opacity-0');
+            dom.toastMsg.classList.add('opacity-100');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                dom.toastMsg.classList.remove('opacity-100');
+                dom.toastMsg.classList.add('opacity-0');
+            }, 2300);
+        }
+
+        /**
+         * Función principal: Calcula todos los materiales y actualiza las tarjetas en pantalla
+         */
+        function calcularYRenderizar() {
+            const vol = Math.max(0, Number(estado.volumenMl) || 0);
+            const cant = Math.max(1, Math.round(Number(estado.cantidadVelas) || 1));
+            const fragPct = Math.max(0, Number(estado.porcentajeFragancia) || 0);
+
+            // Multiplicador según la pestaña activa ("Total del Lote" vs "Por 1 Vela")
+            const factorMultiplicador = estado.modoVista === 'lote' ? cant : 1;
+
+            // 1. Cálculos usando la ZONA DE FÓRMULAS
+            const ceraUnaVela = FORMULAS_VELAS.calcularCeraPorVela(vol);
+            const ceraMostrada = ceraUnaVela * factorMultiplicador;
+
+            const fragUnaVela = FORMULAS_VELAS.calcularFraganciaPorVela(ceraUnaVela, fragPct);
+            const fragMostrada = fragUnaVela * factorMultiplicador;
+
+            const coloranteInfo = FORMULAS_VELAS.calcularColorante(ceraMostrada, estado.intensidadColor);
+            const coloranteUnaVela = FORMULAS_VELAS.calcularColorante(ceraUnaVela, estado.intensidadColor);
+
+            const aditivoUnaVela = FORMULAS_VELAS.calcularAditivoPorVela(ceraUnaVela);
+            const aditivoMostrado = aditivoUnaVela * factorMultiplicador;
+
+            const pabilosMostrados = factorMultiplicador;
+            const calibrePabilo = FORMULAS_VELAS.obtenerPabiloSugerido(vol);
+
+            // 2. Actualizar etiqueta superior de modo
+            if (estado.modoVista === 'lote') {
+                dom.badgeViewMode.textContent = cant === 1 ? 'Para 1 vela' : `Para ${cant} velas`;
+            } else {
+                dom.badgeViewMode.textContent = 'Por 1 vela individual';
+            }
+
+            // 3. Actualizar Tarjeta Principal de Cera
+            dom.resWaxGrams.textContent = `${formatearNumero(ceraMostrada, 1)} g`;
+            if (ceraMostrada >= 1000) {
+                dom.resWaxKg.textContent = `(${(ceraMostrada / 1000).toFixed(2)} kg)`;
+                dom.resWaxKg.classList.remove('hidden');
+            } else {
+                dom.resWaxKg.classList.add('hidden');
+            }
+
+            dom.resWaxFormulaDetail.textContent = estado.modoVista === 'lote' && cant > 1
+                ? `${vol} ml × ${FORMULAS_VELAS.FACTOR_CERA} × ${cant} = ${formatearNumero(ceraMostrada, 1)} g`
+                : `${vol} ml × ${FORMULAS_VELAS.FACTOR_CERA} = ${formatearNumero(ceraUnaVela, 1)} g/vela`;
+
+            // 4. Actualizar Tarjetas Secundarias
+            dom.resFragrance.textContent = `${formatearNumero(fragMostrada, 1)} g`;
+            dom.resFragranceSub.textContent = `Al ${formatearNumero(fragPct, 1)}% sobre peso de cera`;
+
+            if (ceraMostrada <= 0) {
+                dom.resDye.textContent = `0 gotas`;
+                dom.resDyeSub.textContent = `0 g sólido (${coloranteInfo.etiqueta})`;
+            } else {
+                dom.resDye.textContent = `${coloranteInfo.gotas} ${coloranteInfo.gotas === 1 ? 'gota' : 'gotas'}`;
+                dom.resDyeSub.textContent = `Ó ~${formatearNumero(coloranteInfo.gramosSolido, 2)} g sólido (${coloranteInfo.etiqueta})`;
+            }
+
+            dom.resAdditive.textContent = `${formatearNumero(aditivoMostrado, 1)} g`;
+            dom.resAdditiveSub.textContent = `Fijador sugerido (${Math.round(FORMULAS_VELAS.PORCENTAJE_ADITIVO_DUMMY * 100)}%)`;
+
+            dom.resWicks.textContent = `${pabilosMostrados} ${pabilosMostrados === 1 ? 'pieza' : 'pzas'}`;
+            dom.resWicksSub.textContent = `Sugerido: ${calibrePabilo}`;
+
+            // 5. Desglose de mezcla de cera (70% Soya APF / 30% Cera de coco)
+            const mezcla = FORMULAS_VELAS.calcularMezclaCera(ceraMostrada);
+            dom.resMezclaSoya.textContent = `${formatearNumero(mezcla.soya, 1)} g`;
+            dom.resMezclaCoco.textContent = `${formatearNumero(mezcla.coco, 1)} g`;
+
+            // 6. Badge de % de fragancia sugerido según el tipo de vela
+            const fragSugerida = FORMULAS_VELAS.PORCENTAJE_FRAGANCIA_POR_TIPO[estado.tipoVela];
+            dom.badgeFragranciaSugerida.textContent = `Sugerido ${fragSugerida}% (${estado.tipoVela === 'molde' ? 'Molde' : 'Vaso'})`;
+
+            // 7. Costos y precio de venta (siempre por vela y por lote, sin depender del modo de vista)
+            const costos = estado.costos;
+
+            // Costo de cera = (gramos totales de cera del lote, de "Cera Base Requerida" × $/kg) ÷ 1000
+            const ceraTotalLoteGramos = ceraUnaVela * cant;
+            const costoCeraTotalLote = (ceraTotalLoteGramos / 1000) * costos.ceraKg;
+            const costoCeraPorVela = costoCeraTotalLote / cant;
+            dom.resCeraGramosLote.textContent = formatearNumero(ceraTotalLoteGramos, 1);
+
+            const costoFraganciaPorVela = fragUnaVela * costos.fraganciaG;
+            const costoColorPorVela = estado.incluir.color ? FORMULAS_VELAS.calcularCostoColorante(coloranteUnaVela.gotas) : 0;
+            const costoCajaPorVela = estado.incluir.caja ? costos.caja : 0;
+            const costoMonoPorVela = estado.incluir.mono ? costos.mono : 0;
+            const costoEnvasePorVela = estado.tipoVela === 'vaso' ? (Number(costos.envase) || 0) : 0;
+
+            // Regla de mayoreo: desde 11 velas el transporte se cobra una sola vez al global (x2), no por vela
+            const transporte = FORMULAS_VELAS.calcularTransporte(cant, costos.transporte);
+
+            const costoTotalPorVela = costoCeraPorVela + costoFraganciaPorVela + costos.pabilo +
+                costoColorPorVela + costoCajaPorVela + costoMonoPorVela + costoEnvasePorVela + transporte.porVela;
+
+            const gananciaPorVela = costoTotalPorVela * (costos.ganancia / 100);
+            const precioVentaPorVela = costoTotalPorVela + gananciaPorVela;
+            const costoTransporteExtraLote = transporte.esMayoreo ? transporte.global : 0;
+
+            // Desglose por material (cantidad y costo) antes de la suma total
+            dom.resItemCeraGramos.textContent = formatearNumero(ceraUnaVela, 1);
+            dom.resItemCera.textContent = formatearMoneda(costoCeraPorVela);
+            dom.resItemFraganciaGramos.textContent = formatearNumero(fragUnaVela, 1);
+            dom.resItemFragancia.textContent = formatearMoneda(costoFraganciaPorVela);
+            dom.resItemPabilo.textContent = formatearMoneda(costos.pabilo);
+            dom.resItemGas.textContent = formatearMoneda(costos.gas);
+            dom.labelItemTransporte.textContent = transporte.esMayoreo ? 'Transporte (global x2 en lote)' : 'Transporte';
+            dom.resItemTransporte.textContent = formatearMoneda(transporte.porVela);
+
+            dom.rowCostEnvase.classList.toggle('hidden', estado.tipoVela !== 'vaso');
+            dom.rowItemEnvase.classList.toggle('hidden', estado.tipoVela !== 'vaso');
+            dom.resItemEnvase.textContent = formatearMoneda(costoEnvasePorVela);
+            dom.rowItemColor.classList.toggle('hidden', !estado.incluir.color);
+            dom.resItemColor.textContent = formatearMoneda(costoColorPorVela);
+            dom.costColor.value = costoColorPorVela.toFixed(2);
+            dom.rowItemCaja.classList.toggle('hidden', !estado.incluir.caja);
+            dom.resItemCaja.textContent = formatearMoneda(costoCajaPorVela);
+            dom.rowItemMono.classList.toggle('hidden', !estado.incluir.mono);
+            dom.resItemMono.textContent = formatearMoneda(costoMonoPorVela);
+
+            dom.resCostoUnidad.textContent = formatearMoneda(costoTotalPorVela);
+            dom.resGananciaUnidad.textContent = formatearMoneda(gananciaPorVela);
+            dom.resPrecioUnidad.textContent = formatearMoneda(precioVentaPorVela);
+            dom.resCostoLote.textContent = formatearMoneda(costoTotalPorVela * cant + costoTransporteExtraLote);
+            dom.resPrecioLote.textContent = formatearMoneda(precioVentaPorVela * cant + costoTransporteExtraLote);
+
+            dom.noteTransporteMayoreo.classList.toggle('hidden', !transporte.esMayoreo);
+            if (transporte.esMayoreo) {
+                dom.noteTransporteMayoreo.textContent = `Incluye transporte global de mayoreo (\u226511 velas): ${formatearMoneda(transporte.global)}`;
+            }
+
+            // Da más prioridad visual al precio total del lote cuando esa es la vista activa
+            const esModoLote = estado.modoVista === 'lote';
+            dom.labelPrecioUnidad.className = esModoLote ? 'text-xs text-coffee-600' : 'font-serif font-semibold text-coffee-800';
+            dom.resPrecioUnidad.className = esModoLote ? 'font-semibold text-coffee-800' : 'font-serif text-xl font-bold text-terracotta-600';
+            dom.labelPrecioLote.className = esModoLote ? 'font-serif font-semibold text-coffee-800' : 'text-xs text-coffee-600';
+            dom.resPrecioLote.className = esModoLote ? 'font-serif text-xl font-bold text-terracotta-600' : 'font-semibold text-coffee-800';
+
+            // Actualizar resaltado visual de botones de ml rápidos
+            dom.presetBtns.forEach(btn => {
+                const btnMl = Number(btn.dataset.presetMl);
+                if (btnMl === vol) {
+                    btn.className = 'preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-pastelPink-200 font-semibold text-coffee-800 border border-pastelPink-300 transition';
+                } else {
+                    btn.className = 'preset-ml-btn text-xs px-2.5 py-1 rounded-full bg-beige-50 hover:bg-pastelBlue-200 text-coffee-800 border border-beige-200 transition';
+                }
+            });
+        }
+
+        /**
+         * Actualiza visualmente los botones tipo píldora del colorante
+         */
+        function actualizarEstilosColorante() {
+            dom.dyePills.forEach(pill => {
+                const activo = pill.dataset.dye === estado.intensidadColor;
+                if (activo) {
+                    pill.classList.add('bg-pastelPink-200', 'text-coffee-800', 'shadow-sm', 'border', 'border-pastelPink-300');
+                    pill.classList.remove('text-coffee-600');
+                } else {
+                    pill.classList.remove('bg-pastelPink-200', 'text-coffee-800', 'shadow-sm', 'border', 'border-pastelPink-300');
+                    pill.classList.add('text-coffee-600');
+                }
+            });
+        }
+
+        /**
+         * Actualiza visualmente las píldoras de Tipo de vela (Molde / Vaso)
+         */
+        function actualizarEstilosTipo() {
+            dom.tipoPills.forEach(pill => {
+                const activo = pill.dataset.tipo === estado.tipoVela;
+                if (activo) {
+                    pill.classList.add('bg-pastelPink-200', 'text-coffee-800', 'shadow-sm', 'border', 'border-pastelPink-300');
+                    pill.classList.remove('text-coffee-600');
+                } else {
+                    pill.classList.remove('bg-pastelPink-200', 'text-coffee-800', 'shadow-sm', 'border', 'border-pastelPink-300');
+                    pill.classList.add('text-coffee-600');
+                }
+            });
+        }
+
+        /**
+         * Actualiza visualmente las pestañas Total del Lote vs Por 1 Vela
+         */
+        function actualizarEstilosPestanas() {
+            if (estado.modoVista === 'lote') {
+                dom.tabBatch.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-coffee-800 text-beige-50 shadow-sm transition-all';
+                dom.tabSingle.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-coffee-600 hover:text-coffee-800 transition-all';
+            } else {
+                dom.tabSingle.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-coffee-800 text-beige-50 shadow-sm transition-all';
+                dom.tabBatch.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-coffee-600 hover:text-coffee-800 transition-all';
+            }
+        }
+
+        // --- GESTIÓN DEL HISTORIAL RÁPIDO ---
+        function cargarHistorial() {
+            try {
+                const guardado = localStorage.getItem(STORAGE_KEY);
+                if (guardado) {
+                    historialLotes = JSON.parse(guardado);
+                }
+            } catch (error) {
+                historialLotes = [];
+            }
+            renderizarHistorial();
+        }
+
+        function guardarHistorialEnStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(historialLotes));
+            } catch (error) {
+                // Continúa en memoria si el navegador restringe almacenamiento
+            }
+        }
+
+        function renderizarHistorial() {
+            dom.historyCount.textContent = historialLotes.length;
+
+            // Limpiar elementos previos excepto el mensaje vacío
+            Array.from(dom.historyContainer.children).forEach(el => {
+                if (el.id !== 'emptyHistoryMsg') el.remove();
+            });
+
+            if (historialLotes.length === 0) {
+                dom.emptyHistoryMsg.classList.remove('hidden');
+                dom.btnClearHistory.classList.add('hidden');
+                return;
+            }
+
+            dom.emptyHistoryMsg.classList.add('hidden');
+            dom.btnClearHistory.classList.remove('hidden');
+
+            historialLotes.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'bg-beige-100 rounded-2xl p-3.5 border border-beige-200 flex items-center justify-between gap-3 hover:border-terracotta-400 transition cursor-pointer';
+                card.title = 'Toca para cargar estos valores en la calculadora';
+
+                card.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-coffee-800">${item.cantidadVelas} ${item.cantidadVelas === 1 ? 'vela' : 'velas'} × ${item.volumenMl} ml</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-pastelPink-200 text-coffee-800 font-semibold">${item.porcentajeFragancia}% aroma</span>
+                        </div>
+                        <p class="text-xs text-coffee-600 mt-1">
+                            Cera total: <strong class="text-coffee-800">${formatearNumero(item.ceraTotal, 1)} g</strong> • Fragancia: <strong class="text-coffee-800">${formatearNumero(item.fraganciaTotal, 1)} g</strong>
+                        </p>
+                    </div>
+                    <button type="button" data-delete-id="${item.id}" aria-label="Eliminar lote"
+                        class="delete-item-btn p-2 rounded-xl text-coffee-600 hover:text-terracotta-600 hover:bg-beige-200 transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                `;
+
+                // Al tocar la tarjeta, restauramos esos parámetros en la calculadora
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.delete-item-btn')) return;
+                    estado.volumenMl = item.volumenMl;
+                    estado.cantidadVelas = item.cantidadVelas;
+                    estado.porcentajeFragancia = item.porcentajeFragancia;
+                    estado.intensidadColor = item.intensidadColor;
+                    estado.tipoVela = item.tipoVela || estado.tipoVela;
+
+                    sincronizarInputsConEstado();
+                    calcularYRenderizar();
+                    mostrarNotificacion('Receta cargada en la calculadora');
+                });
+
+                // Botón eliminar individual
+                const deleteBtn = card.querySelector('.delete-item-btn');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    historialLotes = historialLotes.filter(x => x.id !== item.id);
+                    guardarHistorialEnStorage();
+                    renderizarHistorial();
+                });
+
+                dom.historyContainer.appendChild(card);
+            });
+        }
+
+        function sincronizarInputsConEstado() {
+            dom.inputVolume.value = estado.volumenMl;
+            dom.inputQty.value = estado.cantidadVelas;
+            dom.sliderFragrance.value = estado.porcentajeFragancia;
+            dom.inputFragrance.value = estado.porcentajeFragancia;
+
+            dom.costCeraKg.value = estado.costos.ceraKg;
+            dom.chkCeraPersonalizada.checked = estado.incluir.ceraPersonalizada;
+            dom.costCeraKg.disabled = !estado.incluir.ceraPersonalizada;
+            dom.costFraganciaG.value = estado.costos.fraganciaG;
+            dom.costPabilo.value = estado.costos.pabilo;
+            dom.costGas.value = estado.costos.gas;
+            dom.costTransporte.value = estado.costos.transporte;
+            dom.costGanancia.value = estado.costos.ganancia;
+            dom.costEnvase.value = estado.costos.envase;
+            dom.costCaja.value = estado.costos.caja;
+            dom.costMono.value = estado.costos.mono;
+
+            dom.chkColor.checked = estado.incluir.color;
+            dom.chkCaja.checked = estado.incluir.caja;
+            dom.chkMono.checked = estado.incluir.mono;
+            dom.costCaja.disabled = !estado.incluir.caja;
+            dom.costMono.disabled = !estado.incluir.mono;
+
+            dom.rowCostEnvase.classList.toggle('hidden', estado.tipoVela !== 'vaso');
+
+            actualizarEstilosColorante();
+            actualizarEstilosPestanas();
+            actualizarEstilosTipo();
+        }
+
+        function reiniciarCalculadora() {
+            estado = JSON.parse(JSON.stringify(VALORES_POR_DEFECTO));
+            sincronizarInputsConEstado();
+            calcularYRenderizar();
+            mostrarNotificacion('Valores iniciales restaurados');
+        }
+
+        // --- EVENT LISTENERS (INTERACCIÓN EN TIEMPO REAL) ---
+
+        // 1. Volumen en ml
+        dom.inputVolume.addEventListener('input', (e) => {
+            estado.volumenMl = Math.max(0, Number(e.target.value) || 0);
+            calcularYRenderizar();
+        });
+
+        // Atajos de volumen (120ml, 200ml, 250ml, 350ml)
+        dom.presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                estado.volumenMl = Number(btn.dataset.presetMl);
+                dom.inputVolume.value = estado.volumenMl;
+                calcularYRenderizar();
+            });
+        });
+
+        // 2. Cantidad de velas (- / + e input directo)
+        dom.btnQtyMinus.addEventListener('click', () => {
+            if (estado.cantidadVelas > 1) {
+                estado.cantidadVelas -= 1;
+                dom.inputQty.value = estado.cantidadVelas;
+                calcularYRenderizar();
+            }
+        });
+
+        dom.btnQtyPlus.addEventListener('click', () => {
+            estado.cantidadVelas += 1;
+            dom.inputQty.value = estado.cantidadVelas;
+            calcularYRenderizar();
+        });
+
+        dom.inputQty.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            estado.cantidadVelas = isNaN(val) || val < 1 ? 1 : val;
+            calcularYRenderizar();
+        });
+
+        dom.inputQty.addEventListener('blur', () => {
+            dom.inputQty.value = estado.cantidadVelas;
+        });
+
+        // 3. Fragancia (Sincronización bidireccional Slider <-> Input numérico)
+        dom.sliderFragrance.addEventListener('input', (e) => {
+            estado.porcentajeFragancia = Number(e.target.value);
+            dom.inputFragrance.value = estado.porcentajeFragancia;
+            calcularYRenderizar();
+        });
+
+        dom.inputFragrance.addEventListener('input', (e) => {
+            let val = Number(e.target.value);
+            if (isNaN(val) || val < 0) val = 0;
+            if (val > 25) val = 25;
+            estado.porcentajeFragancia = val;
+            dom.sliderFragrance.value = Math.min(15, val);
+            calcularYRenderizar();
+        });
+
+        // 4. Píldoras de Intensidad de Colorante
+        dom.dyePills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                estado.intensidadColor = pill.dataset.dye;
+                actualizarEstilosColorante();
+                calcularYRenderizar();
+            });
+        });
+
+        // 4.b Píldoras de Tipo de vela (Molde / Vaso) - ajustan el % de fragancia sugerido
+        dom.tipoPills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                estado.tipoVela = pill.dataset.tipo;
+                estado.porcentajeFragancia = FORMULAS_VELAS.PORCENTAJE_FRAGANCIA_POR_TIPO[estado.tipoVela];
+                dom.sliderFragrance.value = Math.min(15, estado.porcentajeFragancia);
+                dom.inputFragrance.value = estado.porcentajeFragancia;
+                actualizarEstilosTipo();
+                calcularYRenderizar();
+            });
+        });
+
+        // 5. Pestañas "Total del Lote" vs "Por 1 Vela"
+        dom.tabBatch.addEventListener('click', () => {
+            estado.modoVista = 'lote';
+            actualizarEstilosPestanas();
+            calcularYRenderizar();
+        });
+
+        dom.tabSingle.addEventListener('click', () => {
+            estado.modoVista = 'unidad';
+            actualizarEstilosPestanas();
+            calcularYRenderizar();
+        });
+
+        // 5.b Costos unitarios editables
+        dom.costCeraKg.addEventListener('input', e => { estado.costos.ceraKg = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.chkCeraPersonalizada.addEventListener('change', e => {
+            estado.incluir.ceraPersonalizada = e.target.checked;
+            dom.costCeraKg.disabled = !e.target.checked;
+            if (!e.target.checked) {
+                estado.costos.ceraKg = VALORES_POR_DEFECTO.costos.ceraKg;
+                dom.costCeraKg.value = estado.costos.ceraKg;
+            }
+            calcularYRenderizar();
+        });
+        dom.costFraganciaG.addEventListener('input', e => { estado.costos.fraganciaG = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costPabilo.addEventListener('input', e => { estado.costos.pabilo = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costGas.addEventListener('input', e => { estado.costos.gas = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costTransporte.addEventListener('input', e => { estado.costos.transporte = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costGanancia.addEventListener('input', e => { estado.costos.ganancia = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costEnvase.addEventListener('input', e => { estado.costos.envase = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costCaja.addEventListener('input', e => { estado.costos.caja = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+        dom.costMono.addEventListener('input', e => { estado.costos.mono = Math.max(0, Number(e.target.value) || 0); calcularYRenderizar(); });
+
+        // 5.c Checks para quitar extras opcionales (Colorante, Caja, Moño) del costo
+        dom.chkColor.addEventListener('change', e => {
+            estado.incluir.color = e.target.checked;
+            calcularYRenderizar();
+        });
+        dom.chkCaja.addEventListener('change', e => {
+            estado.incluir.caja = e.target.checked;
+            dom.costCaja.disabled = !e.target.checked;
+            calcularYRenderizar();
+        });
+        dom.chkMono.addEventListener('change', e => {
+            estado.incluir.mono = e.target.checked;
+            dom.costMono.disabled = !e.target.checked;
+            calcularYRenderizar();
+        });
+
+        // 6. Guardar Lote en Historial Rápido
+        dom.btnSaveBatch.addEventListener('click', () => {
+            const vol = Math.max(1, Number(estado.volumenMl) || 0);
+            const cant = Math.max(1, Number(estado.cantidadVelas) || 1);
+            const ceraPorVela = FORMULAS_VELAS.calcularCeraPorVela(vol);
+            const ceraTotal = ceraPorVela * cant;
+            const fragTotal = FORMULAS_VELAS.calcularFraganciaPorVela(ceraPorVela, estado.porcentajeFragancia) * cant;
+
+            const nuevoRegistro = {
+                id: Date.now(),
+                volumenMl: vol,
+                cantidadVelas: cant,
+                porcentajeFragancia: estado.porcentajeFragancia,
+                intensidadColor: estado.intensidadColor,
+                tipoVela: estado.tipoVela,
+                ceraTotal: ceraTotal,
+                fraganciaTotal: fragTotal
+            };
+
+            historialLotes.unshift(nuevoRegistro);
+            // Mantener máximo 8 recetas recientes para conservar limpieza visual
+            if (historialLotes.length > 8) historialLotes.pop();
+
+            guardarHistorialEnStorage();
+            renderizarHistorial();
+            mostrarNotificacion('¡Lote guardado en tus recetas!');
+        });
+
+        // 7. Limpiar historial y Reiniciar
+        dom.btnClearHistory.addEventListener('click', () => {
+            historialLotes = [];
+            guardarHistorialEnStorage();
+            renderizarHistorial();
+            mostrarNotificacion('Historial limpiado');
+        });
+
+        dom.btnResetTop.addEventListener('click', reiniciarCalculadora);
+        dom.btnResetBottom.addEventListener('click', reiniciarCalculadora);
+
+        // --- INICIALIZACIÓN AL CARGAR LA PÁGINA ---
+        window.addEventListener('DOMContentLoaded', () => {
+            cargarHistorial();
+            sincronizarInputsConEstado();
+            calcularYRenderizar();
+        });
+
+        // Registro del service worker para poder instalar la app y usarla sin conexión
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
