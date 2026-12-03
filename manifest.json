@@ -2,7 +2,7 @@
     "name": "Atelier Velas - Calculadora de Materiales",
     "short_name": "Atelier Velas",
     "description": "Calculadora de materiales, costos y precios de venta para velas artesanales.",
-    "start_url": "./lotoCalculator.html",
+    "start_url": "./lotoCalculator",
     "scope": "./",
     "display": "standalone",
     "background_color": "#FAF6F0",

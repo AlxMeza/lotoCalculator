@@ -1,5 +1,5 @@
-const CACHE_NAME = 'atelier-velas-v1'
-const ASSETS = ['./lotoCalculator.html', './manifest.json', './icon.svg']
+const CACHE_NAME = 'atelier-velas-v2'
+const ASSETS = ['./lotoCalculator', './manifest.json', './icon.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil( caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)))
